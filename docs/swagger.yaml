@@ -1,0 +1,404 @@
+basePath: /api/v1/chat-api
+definitions:
+  backend-service-chat_internal_delivery_dto.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  backend-service-chat_internal_delivery_dto.HistoryItem:
+    properties:
+      content:
+        type: string
+      id:
+        type: integer
+      is_welcome:
+        type: boolean
+      role:
+        type: string
+      timestamp:
+        type: string
+    type: object
+  backend-service-chat_internal_delivery_dto.TranslateResponse:
+    properties:
+      translation:
+        description: '"значение1, значение2, значение3"'
+        type: string
+      word:
+        type: string
+    type: object
+  backend-service-chat_internal_delivery_dto.UpdateSettingsRequest:
+    properties:
+      lang_ai:
+        type: string
+      user_help_lang:
+        type: string
+      user_level:
+        enum:
+        - A1
+        - A2
+        - B1
+        - B2
+        - C1
+        - C2
+        type: string
+      user_speak_lang:
+        type: string
+    type: object
+  backend-service-chat_internal_domain.ChatSettings:
+    properties:
+      aiid:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      langAI:
+        description: "\U0001F525 Теперь часть уникальности!"
+        type: string
+      updated_at:
+        type: string
+      user_help_lang:
+        type: string
+      user_level:
+        type: string
+      user_speak_lang:
+        type: string
+      userID:
+        description: "\U0001F525 В составе композитного индекса"
+        type: string
+    type: object
+host: localhost:8010
+info:
+  contact:
+    email: support.flytalkai@gmail.com
+    name: API Support
+  description: AI Tutor Chat Service with WebSocket streaming
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Chat Service API
+  version: "1.0"
+paths:
+  /chat:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Отправляет сообщение или аудиофайл и возвращает полный ответ от
+        ИИ.
+      parameters:
+      - description: Текст сообщения пользователя
+        in: formData
+        name: message
+        type: string
+      - description: Язык ответа (ru, en, de, fr, es, zh, pt, ar, it, ja)
+        in: formData
+        name: language
+        type: string
+      - description: Максимальное количество токенов
+        in: formData
+        name: max_new_tokens
+        type: integer
+      - description: Аудио файл для распознавания (transcribe)
+        in: formData
+        name: audio
+        type: file
+      - description: Язык аудио (по умолчанию auto)
+        in: formData
+        name: language_transcribe
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Пример: {"request_message": "hello", "reply": "Hi there!"}'
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Синхронный чат (Текст/Аудио)
+      tags:
+      - chat
+  /chat/message:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Принимает текст или аудио, генерирует ответ и шлет его в активные
+        WebSocket сессии пользователя.
+      parameters:
+      - description: Текст сообщения
+        in: formData
+        name: message
+        type: string
+      - description: Язык
+        in: formData
+        name: language
+        type: string
+      - description: Аудио файл
+        in: formData
+        name: audio
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Status: processing'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отправить сообщение в чат
+      tags:
+      - chat
+  /chat/settings:
+    get:
+      description: Возвращает настройки чата для пользователя и AI. Если не найдено
+        — создаёт с дефолтами.
+      parameters:
+      - description: 'ID AI-модели (по умолчанию: ai-tutor)'
+        in: query
+        name: ai_id
+        type: string
+      - description: 'Язык ответов AI (по умолчанию: en)'
+        in: query
+        name: lang_ai
+        type: string
+      - description: Язык, который учит пользователь (nullable)
+        in: query
+        name: user_help_lang
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_domain.ChatSettings'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Получить настройки чата
+      tags:
+      - chat-settings
+    put:
+      consumes:
+      - application/json
+      description: 'Обновляет настройки чата для пользователя и AI. Поиск записи:
+        user_id + ai_id + lang_ai.'
+      parameters:
+      - description: 'ID AI-модели для поиска (по умолчанию: ai-tutor)'
+        in: query
+        name: ai_id
+        type: string
+      - description: 'Язык AI для поиска записи (по умолчанию: en)'
+        in: query
+        name: lang_ai
+        type: string
+      - description: Поля для обновления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/backend-service-chat_internal_delivery_dto.UpdateSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_domain.ChatSettings'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Обновить настройки чата
+      tags:
+      - chat-settings
+  /chat/stream:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Принимает текст/аудио, запускает генерацию. Ответ придёт по WebSocket.
+      parameters:
+      - description: Текст сообщения
+        in: formData
+        name: message
+        type: string
+      - description: Язык ответа
+        in: formData
+        name: language
+        type: string
+      - description: Уровень пользователя (A1, A2, B1, B2, C1, C2)
+        in: formData
+        name: user_level
+        type: string
+      - description: Вспомогательный язык для переводов (ru, es, fr...)
+        in: formData
+        name: user_help_lang
+        type: string
+      - description: Лимит токенов
+        in: formData
+        name: max_new_tokens
+        type: integer
+      - description: Аудио файл
+        in: formData
+        name: audio
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Status: processing'
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Отправить сообщение в чат
+      tags:
+      - chat
+  /history:
+    get:
+      description: Возвращает историю переписки текущего пользователя.
+      parameters:
+      - description: 'Язык сообщений (en, ru, de, fr, es, zh, pt, ar, it, ja). По
+          умолчанию: en'
+        in: query
+        name: language
+        type: string
+      - description: 'Уровень пользователя (A1, A2, B1, B2, C1, C2). По умолчанию:
+          A1'
+        in: query
+        name: user_level
+        type: string
+      - description: 'Количество сообщений на странице. По умолчанию: 30, максимум:
+          100'
+        in: query
+        name: limit
+        type: integer
+      - description: 'Смещение для пагинации. По умолчанию: 0'
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/backend-service-chat_internal_delivery_dto.HistoryItem'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: История сообщений
+      tags:
+      - chat
+  /translate/word:
+    get:
+      description: Возвращает настройки чата для пользователя и AI. Если не найдено
+        — создаёт с дефолтами.
+      parameters:
+      - description: Слово для перевода
+        in: query
+        name: word
+        required: true
+        type: string
+      - description: Язык исходного слова (en, ru, es, fr, de)
+        in: query
+        name: currentLangWord
+        required: true
+        type: string
+      - description: Язык, на который перевести
+        in: query
+        name: selectedLang
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.TranslateResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/backend-service-chat_internal_delivery_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Получить настройки чата
+      tags:
+      - chat
+  /ws/chat/{user_id}:
+    get:
+      description: Устанавливает соединение и регистрирует клиента. Ожидает отключения.
+      parameters:
+      - description: UUID пользователя
+        in: path
+        name: user_id
+        required: true
+        type: string
+      responses:
+        "101":
+          description: Switching Protocols
+      security:
+      - BearerAuth (или через куки, см. middleware): []
+      summary: Подключение к WebSocket
+      tags:
+      - chat
+schemes:
+- http
+- ws
+securityDefinitions:
+  BearerAuth:
+    description: 'Введите токен в формате: "Bearer <token>"'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

@@ -1,0 +1,13 @@
+/tmp/
+
+.env
+.env.*
+
+.vscode/
+
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test

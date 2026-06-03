@@ -1,0 +1,19 @@
+deploy_job:
+  stage: deploy
+  script:
+    # Формируем URL с токеном на лету
+    - AUTH_URL="https://oauth2:${TOKEN_VAR_GROUP}@gitlab.web-helpers.ru/ai-tutor/backend/backend-service-chat-go.git"
+
+    # Временно меняем remote URL и делаем pull
+    # -E передаёт переменные окружения в sudo
+    - sudo -E git -C /home/max/projects/ai-tutor/backend/backend-service-chat remote set-url origin "$AUTH_URL"
+    - sudo -E git -C /home/max/projects/ai-tutor/backend/backend-service-chat pull origin master
+
+    # Возвращаем чистый URL (опционально, для чистоты)
+    - sudo -E git -C /home/max/projects/ai-tutor/backend/backend-service-chat remote set-url origin "https://gitlab.web-helpers.ru/ai-tutor/backend/backend-service-chat-go.git"
+
+    # Docker  команды...
+    - sudo docker compose -f /home/max/projects/ai-tutor/backend/docker-compose.yml up -d --build backend-chat
+    - sudo docker system prune -af
+  only:
+    - master

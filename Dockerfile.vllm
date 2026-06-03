@@ -1,0 +1,17 @@
+FROM vllm/vllm-openai:v0.16.0-cu130
+
+RUN rm -rf /usr/local/cuda-13.0/compat
+
+  CMD ["/models/Qwen3-14B-FP8-dynamic", \
+    "--served-model-name", "tutor", \
+     "--port", "9000", \
+     "--host", "0.0.0.0", \
+     "--gpu-memory-utilization", "0.76", \
+     "--max-model-len", "5040", \
+     "--max-num-seqs", "12", \
+     "--api-key", "Footbolist123@@@@", \
+     "--enable-prefix-caching", \
+     "--enable-chunked-prefill", \
+     "--kv-cache-dtype", "fp8", \
+     "--disable-log-requests", \
+     "--tensor-parallel-size", "2"]

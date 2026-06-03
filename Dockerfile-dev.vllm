@@ -1,0 +1,12 @@
+FROM vllm/vllm-openai:v0.16.0-cu130
+
+CMD ["/models/Meta-Llama-3.1-8B-Instruct-IQ2_M/Meta-Llama-3.1-8B-Instruct-IQ2_M.gguf", \
+    "--served-model-name", "tutor", \
+    "--tokenizer", "RedHatAI/Llama-3.1-8B-Instruct", \
+     "--port", "9000", \
+     "--host", "0.0.0.0", \
+     "--gpu-memory-utilization", "0.7", \
+     "--max-model-len", "1036", \
+     "--max-num-seqs", "4", \
+     "--api-key", "Footbolist123@@@@", \
+     "--tensor-parallel-size", "1"]

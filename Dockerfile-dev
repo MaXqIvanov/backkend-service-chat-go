@@ -1,0 +1,29 @@
+FROM golang:1.26-alpine
+
+WORKDIR /app
+
+# Устанавливаем air для hot-reload в режиме разработки
+RUN go install github.com/air-verse/air@latest
+
+# Устанавливаем swag для генерации Swagger-документации
+RUN go install github.com/swaggo/swag/cmd/swag@latest
+
+# Добавляем путь к бинарникам Go в PATH
+ENV PATH="$PATH:/go/bin"
+
+# Копируем файлы модуля для кэширования зависимостей
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Копируем весь исходный код
+COPY . .
+
+# Генерируем Swagger-документацию при сборке (опционально, можно делать локально)
+# Если генерируете локально — эту строку можно закомментировать
+# RUN swag init -g cmd/main.go -o ./docs --parseDependency --parseInternal
+
+# Открываем порт приложения
+EXPOSE 8010
+
+# Запускаем приложение через air для авто-перезагрузки при изменении кода
+CMD ["air", "-c", ".air.toml"]
